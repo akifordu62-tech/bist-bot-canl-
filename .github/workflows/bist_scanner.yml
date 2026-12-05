@@ -2,10 +2,11 @@ name: BIST 30 Super Lider & Cift Kalkan Botu (V9.0)
 
 on:
   schedule:
-    # Hafta içi (Pzt-Cum) 15:17 UTC (18:17 TSİ — :00/:30 yoğunluk kuyruğu dışında yedek cron)
-    # NOT: Tam 18:20 TSİ anlık çalışma için harici ücretsiz cron-job.org -> workflow_dispatch önerilir.
-    # portfolio_state.json üzerinden aynı gün mükerrer gönderim otomatik engellenir.
-    - cron: '17 15 * * 1-5'
+    # Hafta içi (Pzt-Cum) 3 yedekli kapanış tetikleyicisi (GitHub cron gecikse veya 1 slotu atlasa bile diğeri yakalar)
+    # portfolio_state.json (last_telegram_sent_date) aynı gün 2. mesajı kesin olarak engeller.
+    - cron: '17 15 * * 1-5'   # 18:17 TSİ (Ana kapanış slotu)
+    - cron: '43 16 * * 1-5'   # 19:43 TSİ (Yedek slot 1)
+    - cron: '23 19 * * 1-5'   # 22:23 TSİ (Yedek slot 2)
     # Streamlit Cloud'un uyku moduna geçmesini önlemek için Pazar günü hafif ping
     - cron: '11 12 * * 0'
   repository_dispatch:
@@ -36,23 +37,24 @@ jobs:
       - name: Streamlit Cloud Uyku Modunu Onle (Keep-Alive Ping)
         run: |
           echo "Streamlit Cloud uyanık tutuluyor..."
-          curl -s -L -I "https://akif-bist-bot.streamlit.app" || true
+          curl -s -L -I --max-time 15 "https://akif-bist-bot.streamlit.app" || true
 
-      - name: Python 3.11 Kur
-        if: github.event_name != 'schedule' || github.event.schedule == '17 15 * * 1-5'
+      - name: Python 3.12 Kur
+        if: github.event_name != 'schedule' || github.event.schedule != '11 12 * * 0'
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.12'
           cache: 'pip'
+          cache-dependency-path: 'requirements-bot.txt'
 
-      - name: Bagimliliklari Yukle
-        if: github.event_name != 'schedule' || github.event.schedule == '17 15 * * 1-5'
+      - name: Bot Bagimliliklarini Yukle (Hafif & Hizli)
+        if: github.event_name != 'schedule' || github.event.schedule != '11 12 * * 0'
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements-bot.txt
 
       - name: BIST 30 V9.0 Super Lider Taramasini Calistir ve Telegrama Gonder
-        if: github.event_name != 'schedule' || github.event.schedule == '17 15 * * 1-5'
+        if: github.event_name != 'schedule' || github.event.schedule != '11 12 * * 0'
         env:
           TELEGRAM_ENABLED: 'True'
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
@@ -62,7 +64,7 @@ jobs:
           python scanner.py
 
       - name: Portfoy Durumunu ve Guncellenen Ozel RSI Seviyelerini Kaydet
-        if: github.event_name != 'schedule' || github.event.schedule == '17 15 * * 1-5'
+        if: github.event_name != 'schedule' || github.event.schedule != '11 12 * * 0'
         run: |
           git config user.name "BIST30-Portfolio-Bot"
           git config user.email "bot@users.noreply.github.com"
@@ -71,4 +73,19 @@ jobs:
             git commit -m "chore: update BIST 30 V9.0 portfolio state and optimal RSI params [skip ci]"
             git pull --rebase origin main || true
             git push
+          fi
+
+      - name: Hata Olursa Telegrama Acil Uyari Gonder
+        if: failure()
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -n "$TELEGRAM_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            MSG=$(printf '⚠️ <b>BIST 30 Bot Çalışma Hatası!</b>\nBugünkü otomatik tarama hata verdi.\n🔗 Log: %s' "$RUN_URL")
+            curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
+              -d "chat_id=${TELEGRAM_CHAT_ID}" \
+              -d "parse_mode=HTML" \
+              --data-urlencode "text=${MSG}" || true
           fi
