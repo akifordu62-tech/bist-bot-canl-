@@ -12,7 +12,6 @@ try:
 except Exception:
     pass
 
-import plotly.graph_objects as go
 import yfinance as yf
 from config import StrategyConfig
 from strategy import run_strategy
