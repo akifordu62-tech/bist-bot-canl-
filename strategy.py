@@ -83,11 +83,11 @@ def _enrich_xu100(df_xu: pd.DataFrame, source: str) -> pd.DataFrame:
     return df_xu
 
 
-def get_xu100_df(force_refresh: bool = False, start: str = "2019-10-01") -> pd.DataFrame:
+def get_xu100_df(force_refresh: bool = False, start: str = "2019-10-01", eod_only: bool = False) -> pd.DataFrame:
     """
     BIST 100 (XU100) endeks verisini çeker ve 15 dakika bellek içi önbellekte tutar.
-    - Birincil kaynak: borsapy (TradingView resmi BIST kapanış verisi — 18:10 TSİ sonrası anında güncel).
-    - Yedek kaynak: Yahoo Finance (yfinance). İki kaynak arasında en güncel bar tarihi olan seçilir.
+    - Birincil kaynak: Bağımsız TradingView WebSocket (tv_data.py — borsapy gerektirmez, 18:10 TSİ sonrası anında güncel).
+    - Yedek kaynak: Yahoo Finance (yfinance). İki kaynak arasında en güncel kapanış barı olan seçilir.
     """
     now = time.time()
     if (
@@ -98,31 +98,35 @@ def get_xu100_df(force_refresh: bool = False, start: str = "2019-10-01") -> pd.D
         return _XU100_CACHE["df"]
 
     exp_date = expected_latest_bist_date()
-    df_bp = pd.DataFrame()
+    df_tv = pd.DataFrame()
     df_yf = pd.DataFrame()
 
-    # 1. Birincil Kaynak: borsapy (TradingView)
+    # 1. Birincil Kaynak: Bağımsız TradingView WebSocket (tv_data.py)
     for _ in range(2):
         try:
-            import borsapy as bp
+            from tv_data import fetch_tv_history
 
-            raw_bp = bp.Index("XU100").history(start=start)
-            cand = _normalize_ohlcv_df(raw_bp)
+            raw_tv = fetch_tv_history("XU100", start=start, interval="1d", exchange="BIST", eod_only=eod_only)
+            cand = _normalize_ohlcv_df(raw_tv)
             if not cand.empty and len(cand) >= 60:
-                df_bp = cand
+                df_tv = cand
                 break
         except Exception:
-            time.sleep(0.6)
+            time.sleep(0.5)
 
-    bp_fresh = (not df_bp.empty) and (df_bp.index[-1].date() >= exp_date)
+    tv_fresh = (not df_tv.empty) and (df_tv.index[-1].date() >= exp_date)
 
-    # 2. Yedek Kaynak: yfinance (yalnızca borsapy başarısızsa veya bar tarihi geride kaldıysa)
-    if not bp_fresh:
+    # 2. Yedek Kaynak: yfinance (yalnızca TradingView başarısızsa veya bar tarihi geride kaldıysa)
+    if not tv_fresh:
         try:
             import yfinance as yf
 
             raw_yf = yf.download("XU100.IS", start=start, interval="1d", progress=False, auto_adjust=True)
             cand_yf = _normalize_ohlcv_df(raw_yf)
+            if eod_only and not cand_yf.empty:
+                now_ist = datetime.datetime.now(_IST_TZ)
+                if now_ist.weekday() < 5 and (now_ist.hour, now_ist.minute) < (18, 10):
+                    cand_yf = cand_yf[cand_yf.index < pd.Timestamp(now_ist.date())]
             if not cand_yf.empty and len(cand_yf) >= 60:
                 df_yf = cand_yf
         except Exception:
@@ -130,13 +134,13 @@ def get_xu100_df(force_refresh: bool = False, start: str = "2019-10-01") -> pd.D
 
     chosen = pd.DataFrame()
     source = ""
-    if not df_bp.empty and not df_yf.empty:
-        if df_bp.index[-1] >= df_yf.index[-1]:
-            chosen, source = df_bp, "TradingView"
+    if not df_tv.empty and not df_yf.empty:
+        if df_tv.index[-1] >= df_yf.index[-1]:
+            chosen, source = df_tv, "TradingView"
         else:
             chosen, source = df_yf, "Yahoo Finance"
-    elif not df_bp.empty:
-        chosen, source = df_bp, "TradingView"
+    elif not df_tv.empty:
+        chosen, source = df_tv, "TradingView"
     elif not df_yf.empty:
         chosen, source = df_yf, "Yahoo Finance"
 

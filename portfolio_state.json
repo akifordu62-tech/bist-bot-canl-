@@ -2,10 +2,10 @@
   "universe": "BIST30",
   "max_positions": 30,
   "allocation_pct": 25.0,
-  "updated_at": "2026-12-01 08:52 TSİ",
-  "last_processed_date": "2026-11-30",
-  "last_telegram_sent_date": "2026-11-30",
-  "last_calibrated_month": "2026-11",
+  "updated_at": "2026-12-05 15:06 TSİ",
+  "last_processed_date": "2026-12-04",
+  "last_telegram_sent_date": "2026-12-04",
+  "last_calibrated_month": "2026-12",
   "open_positions": [],
   "closed_history": [
     {
@@ -26,18 +26,18 @@
     }
   ],
   "last_daily_actions": {
-    "date": "2026-11-30",
+    "date": "2026-12-04",
     "bought": [],
     "sold": [],
     "skipped": []
   },
   "xu_info": {
-    "close": 10944.88,
-    "ema50": 11830.27,
-    "ema200": 12709.65,
-    "daily_change_pct": -0.29,
+    "close": 10922.46,
+    "ema50": 11709.03,
+    "ema200": 12643.15,
+    "daily_change_pct": 0.31,
     "above_ema50": false,
-    "date_iso": "2026-11-30",
+    "date_iso": "2026-12-04",
     "source": "TradingView"
   },
   "last_closed_info": {

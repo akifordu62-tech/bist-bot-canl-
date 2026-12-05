@@ -79,10 +79,11 @@ def fetch_data(
     period: str = "max",
     interval: str = "1d",
     start: str = None,
+    eod_only: bool = False,
 ) -> pd.DataFrame:
     """
     Hisse geçmiş verisini çeker ve temizler.
-    - BIST hisseleri için birincil kaynak: borsapy (TradingView resmi BIST verisi — 18:10 TSİ sonrası anında güncel).
+    - BIST hisseleri için birincil kaynak: Bağımsız TradingView WebSocket (tv_data.py — borsapy gerektirmez).
     - Yedek kaynak: Yahoo Finance (yfinance).
     - İki kaynak arasında en güncel bar tarihine sahip veri seçilir.
     """
@@ -92,53 +93,60 @@ def fetch_data(
     yf_sym = f"{bp_sym}.IS" if (is_bist and not clean_sym.endswith(".IS")) else clean_sym
 
     exp_date = expected_latest_bist_date() if is_bist else None
-    df_bp = pd.DataFrame()
+    df_tv = pd.DataFrame()
     df_yf = pd.DataFrame()
 
-    # 1. Birincil Kaynak: borsapy (TradingView)
+    # 1. Birincil Kaynak: Bağımsız TradingView WebSocket (tv_data.py)
     if is_bist:
         for attempt in range(2):
             try:
-                import borsapy as bp
+                from tv_data import fetch_tv_history
 
-                if start:
-                    raw_bp = bp.Ticker(bp_sym).history(start=start, interval=interval)
-                else:
-                    bp_period = period if period in ("1d", "5d", "1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "ytd", "max") else "max"
-                    raw_bp = bp.Ticker(bp_sym).history(period=bp_period, interval=interval)
-                cand = _normalize_ohlcv_df(raw_bp)
+                raw_tv = fetch_tv_history(
+                    bp_sym,
+                    start=start,
+                    period=period,
+                    interval=interval,
+                    exchange="BIST",
+                    eod_only=eod_only,
+                )
+                cand = _normalize_ohlcv_df(raw_tv)
                 if not cand.empty and len(cand) >= 30:
-                    df_bp = cand
+                    df_tv = cand
                     break
             except Exception:
                 if attempt == 0:
-                    time.sleep(0.5)
+                    time.sleep(0.4)
 
-    bp_fresh = (not df_bp.empty) and (exp_date is None or df_bp.index[-1].date() >= exp_date)
+    tv_fresh = (not df_tv.empty) and (exp_date is None or df_tv.index[-1].date() >= exp_date)
 
-    # 2. Yedek Kaynak: yfinance (borsapy başarısızsa, BIST dışıysa veya bar tarihi geride kaldıysa)
-    if not bp_fresh:
+    # 2. Yedek Kaynak: yfinance (TradingView başarısızsa, BIST dışıysa veya bar tarihi geride kaldıysa)
+    if not tv_fresh:
         try:
             if start:
                 raw_yf = yf.download(yf_sym, start=start, interval=interval, progress=False, auto_adjust=True)
             else:
                 raw_yf = yf.download(yf_sym, period=period, interval=interval, progress=False, auto_adjust=True)
             cand_yf = _normalize_ohlcv_df(raw_yf)
+            if eod_only and is_bist and not cand_yf.empty:
+                now_ist = _ist_now()
+                if now_ist.weekday() < 5 and (now_ist.hour, now_ist.minute) < (18, 10):
+                    cand_yf = cand_yf[cand_yf.index < pd.Timestamp(now_ist.date())]
             if not cand_yf.empty and len(cand_yf) >= 30:
                 df_yf = cand_yf
         except Exception as e:
-            if df_bp.empty:
+            if df_tv.empty:
                 print(f"[{symbol} Veri Çekme Hatası]: {e}")
 
-    if not df_bp.empty and not df_yf.empty:
-        if df_bp.index[-1] >= df_yf.index[-1]:
-            df_bp.attrs["data_source"] = "TradingView"
-            return df_bp
+    if not df_tv.empty and not df_yf.empty:
+        if df_tv.index[-1] >= df_yf.index[-1]:
+            df_tv.attrs["data_source"] = "TradingView"
+            return df_tv
         df_yf.attrs["data_source"] = "Yahoo Finance"
         return df_yf
-    if not df_bp.empty:
-        df_bp.attrs["data_source"] = "TradingView"
-        return df_bp
+    if not df_tv.empty:
+        df_tv.attrs["data_source"] = "TradingView"
+        return df_tv
     if not df_yf.empty:
         df_yf.attrs["data_source"] = "Yahoo Finance"
         return df_yf
@@ -171,8 +179,8 @@ def scan_symbols(
     print(f"  🔍 BIST 30 SÜPER LİDER + AKILLI ÇİFT KALKAN (V9.0) GÜNLÜK TARAMASI ({len(targets)} Hisse)")
     print("=" * 82)
 
-    print("  🛡️ XU100 (BIST 100 Endeks) verisi indiriliyor (TradingView / borsapy)...")
-    xu_df = get_xu100_df(force_refresh=True, start="2019-10-01")
+    print("  🛡️ XU100 (BIST 100 Endeks) verisi indiriliyor (TradingView)...")
+    xu_df = get_xu100_df(force_refresh=True, start="2019-10-01", eod_only=True)
     xu_info = {
         "close": 0.0,
         "ema50": 0.0,
@@ -219,7 +227,7 @@ def scan_symbols(
     done_cnt = 0
 
     def _fetch_one(sym_name: str):
-        return sym_name, fetch_data(sym_name, start="2019-10-01")
+        return sym_name, fetch_data(sym_name, start="2019-10-01", eod_only=True)
 
     with ThreadPoolExecutor(max_workers=4) as executor:
         futures = {executor.submit(_fetch_one, s): s for s in targets}
@@ -246,7 +254,7 @@ def scan_symbols(
             print(f"  🔁 {len(retry_syms)} hisse için güncel bar tekrar deneniyor: {', '.join(s.replace('.IS', '') for s in retry_syms)}")
             for sym in retry_syms:
                 time.sleep(0.4)
-                df_retry = fetch_data(sym, start="2019-10-01")
+                df_retry = fetch_data(sym, start="2019-10-01", eod_only=True)
                 if df_retry is not None and not df_retry.empty:
                     old_df = raw_dfs.get(sym)
                     if old_df is None or df_retry.index[-1] >= old_df.index[-1]:
@@ -258,7 +266,7 @@ def scan_symbols(
         # XU100 tarihi hisselerin gerisinde kaldıysa tek sefer tazele
         if xu_info["date_iso"] and xu_info["date_iso"] < latest_bar_date:
             print("  🔁 XU100 bar tarihi hisselerin gerisinde, tekrar çekiliyor...")
-            xu_retry = get_xu100_df(force_refresh=True, start="2019-10-01")
+            xu_retry = get_xu100_df(force_refresh=True, start="2019-10-01", eod_only=True)
             if xu_retry is not None and not xu_retry.empty and xu_retry.index[-1].strftime("%Y-%m-%d") >= xu_info["date_iso"]:
                 xu_df = xu_retry
                 xu_info = _build_xu_info(xu_df)
