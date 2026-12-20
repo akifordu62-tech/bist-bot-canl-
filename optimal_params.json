@@ -447,7 +447,7 @@
     "max_buy_rsi": 65.0,
     "cooldown_bars": 10,
     "no_higher_bars": 35,
-    "calibrated_at": "2026-10-28"
+    "calibrated_at": "2026-12-20"
   },
   "HEKTS": {
     "exit_rsi": 78,

@@ -8,10 +8,10 @@ from typing import List
 
 CACHE_FILE = os.path.join(os.path.dirname(__file__), "bist_symbols_cache.json")
 
-# Resmi BIST 30 Hisseleri (30 Şirket)
+# Resmi BIST 30 Hisseleri (30 Şirket — 2027 1. Çeyrek: ASTOR çıktı, HALKB girdi)
 FALLBACK_BIST_30 = [
-    "AEFES.IS", "AKBNK.IS", "ASELS.IS", "ASTOR.IS", "BIMAS.IS", "EKGYO.IS",
-    "ENKAI.IS", "EREGL.IS", "FROTO.IS", "GARAN.IS", "GUBRF.IS", "ISCTR.IS",
+    "AEFES.IS", "AKBNK.IS", "ASELS.IS", "BIMAS.IS", "EKGYO.IS", "ENKAI.IS",
+    "EREGL.IS", "FROTO.IS", "GARAN.IS", "GUBRF.IS", "HALKB.IS", "ISCTR.IS",
     "KCHOL.IS", "KRDMD.IS", "MGROS.IS", "PETKM.IS", "PGSUS.IS", "SAHOL.IS",
     "SASA.IS", "SISE.IS", "TAVHL.IS", "TCELL.IS", "THYAO.IS", "TOASO.IS",
     "TRALT.IS", "TRMET.IS", "TTKOM.IS", "TUPRS.IS", "VAKBN.IS", "YKBNK.IS",

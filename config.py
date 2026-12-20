@@ -14,20 +14,20 @@ OPTIMAL_PARAMS_FILE = os.path.join(os.path.dirname(__file__), "optimal_params.js
 
 # Yedek (Fallback) 2020+ Hisse Bazlı En Kârlı Çıkış RSI Haritası
 OPTIMAL_RSI_MAP = {
-    # BIST 30 Şirketleri (30 Hisse)
-    "AEFES": 76, "AKBNK": 68, "ASELS": 76, "ASTOR": 78, "BIMAS": 69, "EKGYO": 78,
-    "ENKAI": 70, "EREGL": 71, "FROTO": 78, "GARAN": 69, "GUBRF": 72, "ISCTR": 77,
+    # BIST 30 Şirketleri (30 Hisse — 2027 1. Çeyrek: ASTOR çıktı, HALKB girdi)
+    "AEFES": 76, "AKBNK": 68, "ASELS": 76, "BIMAS": 69, "EKGYO": 78, "ENKAI": 70,
+    "EREGL": 71, "FROTO": 78, "GARAN": 69, "GUBRF": 72, "HALKB": 76, "ISCTR": 77,
     "KCHOL": 78, "KRDMD": 77, "MGROS": 78, "PETKM": 69, "PGSUS": 77, "SAHOL": 78,
     "SASA": 78, "SISE": 74, "TAVHL": 78, "TCELL": 72, "THYAO": 73, "TOASO": 77,
     "TRALT": 74, "TRMET": 76, "TTKOM": 78, "TUPRS": 78, "VAKBN": 77, "YKBNK": 78,
     # BIST 30 - BIST 100 Arası Şirketler (70 Hisse)
     "AGHOL": 78, "AHGAZ": 78, "AKCNS": 71, "AKFYE": 68, "AKSA": 74, "AKSEN": 78,
     "ALARK": 78, "ALBRK": 72, "ALTNY": 77, "ANHYT": 78, "ANSGR": 74, "ARCLK": 74,
-    "AYGAZ": 78, "BERA": 77, "BINHO": 68, "BRSAN": 74, "BRYAT": 71, "BTCIM": 74,
-    "CANTE": 71, "CCOLA": 75, "CIMSA": 77, "CVKMD": 68, "CWENE": 68, "DOAS": 78,
-    "DOHOL": 78, "ECILC": 78, "ECZYT": 68, "EGEEN": 78, "EGGUB": 73, "ENERY": 76,
-    "ENJSA": 78, "ENTRA": 72, "EUREN": 76, "FENER": 76, "GLRMK": 74, "GLYHO": 71,
-    "GRSEL": 71, "GWIND": 78, "HALKB": 76, "HEKTS": 78, "ISDMR": 68, "ISMEN": 68,
+    "ASTOR": 78, "AYGAZ": 78, "BERA": 77, "BINHO": 68, "BRSAN": 74, "BRYAT": 71,
+    "BTCIM": 74, "CANTE": 71, "CCOLA": 75, "CIMSA": 77, "CVKMD": 68, "CWENE": 68,
+    "DOAS": 78, "DOHOL": 78, "ECILC": 78, "ECZYT": 68, "EGEEN": 78, "EGGUB": 73,
+    "ENERY": 76, "ENJSA": 78, "ENTRA": 72, "EUREN": 76, "FENER": 76, "GLRMK": 74,
+    "GLYHO": 71, "GRSEL": 71, "GWIND": 78, "HEKTS": 78, "ISDMR": 68, "ISMEN": 68,
     "KARSN": 76, "KATMR": 78, "KCAER": 78, "KORDS": 78, "LMKDC": 69, "MAVI": 74,
     "MPARK": 78, "OBAMS": 68, "ODAS": 78, "OTKAR": 78, "OYAKC": 74, "PAHOL": 68,
     "RGYAS": 78, "RYSAS": 77, "SNGYO": 68, "SOKM": 69, "TABGD": 68, "TCKRC": 78,
